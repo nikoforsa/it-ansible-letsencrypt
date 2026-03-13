@@ -1,0 +1,73 @@
+# Variables for role UpdateSSL
+
+#enforce certificate
+FORCE: yes
+
+#csr_subj: '/C=RU/ST=example/L=IT/O=example/CN='
+country_name: RU
+state_or_province_name: example Oblast
+locality_name: example
+organization_name: example LLC.
+organizational_unit_name: IT Department
+email_address: 'support@site.com'
+
+acme_version: 2
+
+# Default location of all certificates at host which described in inventory file
+#le_certsdir: "/etc/pki/nonproduction/"
+#path_to_cert: "/etc/pki/nonproduction/"
+path_to_cert: "/etc/pki/"
+
+# LETSENCRYPT PRODUCTION URL (ACME DIRECTORY), BE CAREFULL BEFORE UNCOMMITING THIS VAR
+#staging
+#le_env: "https://acme-staging-v02.api.letsencrypt.org/directory"
+#production
+le_env: https://acme-v02.api.letsencrypt.org/directory
+#"acme_url=https://acme-v01.api.letsencrypt.org/directory le_certsdir=/etc/pki"
+
+#for production wildcard required "*."
+wildcard: "*"
+
+webroot: /var/www
+
+# Type of Lets Encrypt check - dns ot http, only one of them should be used
+#le_challenge: "http-01"
+le_challenge: "dns-01"
+
+# Default value in days for renew of certificate. If certificates's valid period is less thaa this value it will be renewed.
+cert_remaining_days: "7"
+
+# Default TTL for DNS record
+dns_default_ttl: "60"
+# Default record type in DNS
+dns_record_type: "TXT"
+dns_server: site.com
+
+
+# Nagios credentials
+nagios_host: example.site.com
+nagios_url: "https://example.site.com/cgi-bin/nagios3/extinfo.cgi?"
+nagios_path_to_configs: "/etc/nagiosql/ansible/services/"
+nagios_templates_services: "/opt/nagios/services"
+nagios_templates_hosts: "/opt/nagios/hosts"
+
+nagios_remote_services: /etc/nagiosql/ansible/services/
+nagios_remote_host: /etc/nagiosql/ansible/host/
+
+#f40 nginx development server
+f40_host: f40.site.com
+f40_dest: "{{path_to_cert}}"
+
+servalische: examples.site.com
+
+vpn_path_to_cert: "/home/_svn_/openvpn/certs/"
+
+openvpn_servers:
+  - example.site.com
+
+art_net_check: ""
+
+#NeedVpn: True
+
+
+lbol_host: example.site.com

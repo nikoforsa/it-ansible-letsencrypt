@@ -1,0 +1,28 @@
+---
+ - name: include mail vars
+   include_vars:
+     file: ../vars/email.yaml
+     name: email
+
+# - debug:
+#     msg:
+#     - FROM="{{email.FROM}}"
+#     - TO="{{email.TO}}"
+#     - host="{{ansible_host}}"
+#     - dbname="{{db_name}}"
+#     - dbuser="{{db_user}}"
+#     - dbpass="{{db_pass}}"
+
+ - name: Send email reports
+   mail:
+     host: 127.0.0.1
+     port: 2525
+     subject: Ansible-report 
+     body: "{{body_mail}}"
+     headers:
+     - Reply-To=support@site.com
+     - X-Special="Something or other"
+     from: "{{email.FROM}}"
+     to: "{{email.TO}}"
+#   delegate_to: localhost
+   ignore_errors: True

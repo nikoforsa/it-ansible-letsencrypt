@@ -1,0 +1,26 @@
+---
+
+- name: "copy cert to example openvpn"
+  command:
+    /usr/bin/rsync -uvzr -e "ssh -l root" {{item.src}}wildcard.site.com.{{item.ext}} {{item.server}}:{{item.dst}}wildcard.site.com.{{item.ext}}
+  with_items:
+    - { server: 'example.site.com' , src: "{{ path_to_cert }}" , dst: "{{vpn_path_to_cert}}" , ext: 'crt'}
+    - { server: 'example.site.com' , src: "{{ path_to_cert }}" , dst: "{{vpn_path_to_cert}}" , ext: 'key'}
+
+- name: Change file ownership, group and permissions
+  file:
+    path: "{{item.dst}}wildcard.site.com.{{item.ext}}"
+    owner: root
+    group: root
+    mode: '0604'
+  delegate_to: "{{ item.server }}"
+  with_items:
+    - { server: 'example.site.com' , src: "{{ path_to_cert }}" , dst: "{{vpn_path_to_cert}}" , ext: 'crt'}
+    - { server: 'example.site.com' , src: "{{ path_to_cert }}" , dst: "{{vpn_path_to_cert}}" , ext: 'key'}
+
+- name: Restart service openvpn, in all cases
+  service:
+    name: openvpn
+    state: restarted
+  delegate_to: "{{ item }}"
+  with_items: "{{openvpn_servers}}"

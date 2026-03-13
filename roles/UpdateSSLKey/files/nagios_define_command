@@ -1,0 +1,4 @@
+define command {
+        command_name    check_ssl
+        command_line    $USER1$/check_http -4 --sni -H $ARG1$ -I $ARG2$ -C 21,7
+}

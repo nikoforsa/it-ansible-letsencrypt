@@ -1,0 +1,17 @@
+$ANSIBLE_VAULT;1.1;AES256
+Vault password:
+---
+
+# Credentilas to authentificate in service dns_management_url
+dns_key_name: "SECRET_DNS_NAME"
+dns_key_secret: "SECRET_DNS_KEY"
+
+# Nagios credentials
+nagios_login: "NAGIOS_LOGIN"
+nagios_password: "NAGIOS_PASS"
+
+AWS_SECRET_ACCESS_KEY: "AWS_SECRET_ACCESS_KEY"
+AWS_ACCESS_KEY_ID: "AWS_ACCESS_KEY_ID"
+
+pfx_password: SECRET_PASS
+

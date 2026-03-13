@@ -1,0 +1,82 @@
+---
+
+- name: "Create a challenge for domain using a account key file 3 level"
+  acme_certificate:
+    account_key_src: "{{path_to_cert}}/acme_account.key"
+    account_email: "{{email_address}}"
+    csr: "{{path_to_cert}}/wildcard.{{ domains[0].split('.')[-2] }}.{{ domains[0].split('.')[-1]}}.csr"
+    fullchain_dest: "{{path_to_cert}}/wildcard.{{ domains[0].split('.')[-2] }}.{{ domains[0].split('.')[-1]}}.fullchain"
+    cert: "{{path_to_cert}}/wildcard.{{ domains[0].split('.')[-2] }}.{{ domains[0].split('.')[-1]}}.crt"
+    challenge: "{{le_challenge}}"
+    acme_directory: "{{le_env}}"
+    acme_version: "{{acme_version}}"
+    terms_agreed: yes
+   # Renew if the certificate is at least 30 days old
+    remaining_days: "{{ cert_remaining_days }}"
+    force: "{{ FORCE }}"
+  register: le_challenge_dns
+
+#- debug:
+#    msg: "{{ item.1 }}"
+#  loop: "{{ le_challenge_dns.challenge_data_dns | dictsort }}"
+
+- name: Create DNS RECORD route53 domain level3
+  route53:
+      aws_access_key: "{{ AWS_ACCESS_KEY_ID }}"
+      aws_secret_key:  "{{ AWS_SECRET_ACCESS_KEY }}"
+      state: present
+      zone: "{{domains[0].split('.')[-2] }}.{{ domains[0].split('.')[-1]}}"
+      record: "{{ item.0 }}"
+      type: "{{ dns_record_type }}"
+      value: "{{ item.1 | map('regex_replace', '^(.*)$', '\"\\1\"' ) | list  }}"
+
+      ttl: "{{ dns_default_ttl }}"
+      overwrite: yes
+      wait: yes
+  loop: "{{ le_challenge_dns.challenge_data_dns | dictsort }}"
+  when: le_challenge_dns is changed
+  delegate_to: localhost
+  ignore_errors: yes
+
+- name: Validate Challenge 3 level
+  acme_certificate:
+    account_key: '{{path_to_cert}}acme_account.key'
+    acme_directory: '{{ le_env }}'
+    acme_version: '{{acme_version}}'
+    challenge: "{{ le_challenge }}"
+    csr:  "{{ path_to_cert }}/wildcard.{{ domains.0.split('.')[-2] }}.{{ domains.0.split('.')[-1]}}.csr"
+    cert: "{{path_to_cert}}/wildcard.{{ domains.0.split('.')[-2] }}.{{ domains.0.split('.')[-1]}}.crt"
+    fullchain_dest: "{{ path_to_cert }}/wildcard.{{ domains.0.split('.')[-2] }}.{{ domains.0.split('.')[-1]}}.fullchain"
+    chain: "{{path_to_cert}}/intermed_wildcard.{{ domains.0.split('.')[-2] }}.{{ domains.0.split('.')[-1]}}.crt"
+    data: "{{ le_challenge_dns }}"
+    remaining_days: "{{ cert_remaining_days }}"
+    force: "{{ FORCE }}"
+  when: "{{ le_challenge_dns is changed }}"
+#  no_log: true
+  run_once: yes
+  ignore_errors: yes
+
+- name: Delete DNS RECORD route53 domain level3
+  route53:
+      aws_access_key: "{{ AWS_ACCESS_KEY_ID }}"
+      aws_secret_key:  "{{ AWS_SECRET_ACCESS_KEY }}"
+      state: absent
+      zone: "{{domains[0].split('.')[-2] }}.{{ domains[0].split('.')[-1]}}"
+      record: "{{ item.key }}"
+      type: "{{ dns_record_type }}"
+      value: "{{ item.value | map('regex_replace', '^(.*)$', '\"\\1\"' ) | list  }}"
+      ttl: "{{ dns_default_ttl }}"
+  when: le_challenge_dns is changed
+  with_dict: "{{ le_challenge_dns['challenge_data_dns'] }}"
+  ignore_errors: yes
+  delegate_to: localhost
+
+- name: Creating PFX files 3 level
+  command: openssl pkcs12 -export -out {{ path_to_cert }}/wildcard.{{item.split('.')[-2] }}.{{ item.split('.')[-1]}}.pfx -inkey {{path_to_cert}}wildcard.{{item.split('.')[-2] }}.{{ item.split('.')[-1]}}.key -in {{ path_to_cert }}wildcard.{{item.split('.')[-2] }}.{{ item.split('.')[-1]}}.crt -password pass:{{ pfx_password }}
+  with_items:
+    - '{{ domains[0] }}'
+
+- name: "Create PEM file for HAproxy"
+  shell: cat {{path_to_cert}}/wildcard.{{item.split('.')[-2] }}.{{ item.split('.')[-1]}}.key {{path_to_cert}}wildcard.{{item.split('.')[-2] }}.{{ item.split('.')[-1]}}.fullchain > {{path_to_cert}}wildcard.{{item.split('.')[-2] }}.{{ item.split('.')[-1]}}.pem
+  with_items:
+    - '{{ domains[0] }}'

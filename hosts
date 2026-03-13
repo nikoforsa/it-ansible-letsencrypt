@@ -1,0 +1,14 @@
+[all]
+f29.site.com ansible_port=22
+
+#console-openshift-console.apps.okd.site.com
+#f29.site.com              domains='["api.okd.site.com","*.api.okd.site.com"]'
+
+[all:vars]
+#ansible_ssh_extra_args='-o ForwardAgent=yes'
+#ANSIBLE_HOST_KEY_CHECKING=false
+host_key_checking=False
+NeedVpn=false
+
+[lb-ol.site.com]
+lb-ol.site.com ansible_port=7722

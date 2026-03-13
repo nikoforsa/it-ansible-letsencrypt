@@ -1,0 +1,84 @@
+---
+
+# Including secured variables from a file which protected by password
+- include_vars: vars/encrypted_vars.yml
+  tags: AWSTEST
+
+- name: DISPLAY THE INJECTED EXTRA VAR
+  debug:
+    var: secret_key
+  tags: AWSTEST
+
+- name: print facts if defined
+  debug:
+    var: ansible_facts
+  when: anible_facts is defined
+  tags: AWSTEST
+
+- debug:
+    msg:
+      - "Location of certificates is {{ path_to_cert }}"
+      - "{{ AWS_ACCESS_KEY_ID }}"
+      - "{{ AWS_SECRET_ACCESS_KEY }}"
+  tags: AWSTEST
+
+#- name: ensure python-openssl is not installed on Debian
+#  apt: name=python-openssl state=present
+#  when: ansible_os_family == "Debian"
+
+#- name: ensure python-openssl is not installed on RedHat
+#  yum: name=pyOpenSSL.x86_64 state=present
+#  when: ansible_os_family == "RedHat"
+
+- name: Ensure Certificate Directory exists
+  file:
+    path: '{{ item }}'
+    state: directory
+  with_items:
+    '{{ path_to_cert }}'
+
+- name: "Create the Lets Encrypt signing Acount key"
+  openssl_privatekey:
+   path: "{{path_to_cert}}/acme_account.key"
+
+- name: "Create the Lets Encrypt signing 3Domain key"
+  openssl_privatekey:
+   path: "{{path_to_cert}}/wildcard.{{ domains[0].split('.')[-2] }}.{{ domains[0].split('.')[-1]}}.key"
+
+- name: "Create the Lets Encrypt CSR 3 level"
+  openssl_csr:
+   path: "{{path_to_cert}}/wildcard.{{domains.0.split('.')[-2] }}.{{ domains.0.split('.')[-1]}}.csr"
+   state: "present"
+   privatekey_path: "{{path_to_cert}}/wildcard.{{domains.0.split('.')[-2] }}.{{ domains.0.split('.')[-1]}}.key"
+   common_name: "{{domains.0}}"
+   country_name: "{{country_name}}"
+   state_or_province_name: "{{state_or_province_name}}"
+   locality_name: "{{locality_name}}"
+   organization_name: "{{organization_name}}"
+   organizational_unit_name: "{{organizational_unit_name}}"
+   email_address: "{{email_address}}"
+   subject_alt_name: "{{ domains | map('regex_replace', '^', 'DNS:') | list }}"
+
+- include: tasks/_dns_verify.yml
+  when: le_challenge == 'dns-01'
+
+- name: Set default permissions for certificates
+  command: chmod 600 -R {{ path_to_cert }}/
+
+# Those subtasks need to add monitoring for certification's expiration to nagios monitoring systems
+- include: tasks/_local_tasks.yml
+
+#- include_tasks: tasks/_vpn_server.yml
+- include: tasks/_vpn_server.yml
+  when: NeedVpn
+
+- set_fact:
+     body_mail: |
+         ###############################################
+         host: {{ansible_host}}
+         domains: {{ domains }}
+         Location of certificates is: {{ path_to_cert }}
+         ###############################################
+
+- name: include mail module
+  include: email.yaml

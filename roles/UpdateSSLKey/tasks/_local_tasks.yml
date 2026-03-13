@@ -1,0 +1,69 @@
+---
+
+- name: Creating config file (service) for nagios server to add check of ssl cert
+  template:
+    src: templates/nagios_define_service.j2
+    dest: "{{ nagios_remote_services }}/{{item.split('.')[-2] }}.{{ item.split('.')[-1]}}.cfg"
+  with_items:
+    - '{{ domains[0] }}'
+  delegate_to: "{{ nagios_host }}"
+
+- name: Creating config file (host) for nagios server to add check of ssl cert
+  template:
+    src: templates/nagios_define_host.j2
+    dest: "{{ nagios_remote_host }}/{{item.split('.')[-2] }}.{{ item.split('.')[-1]}}.cfg"
+  with_items:
+    - '{{ domains[0] }}'
+  delegate_to: "{{ nagios_host }}"
+
+# reload nagios
+- name: Reloading Nagios service at remote host
+  raw: systemctl restart nagios.service
+  delegate_to: "{{ nagios_host }}"
+
+- name: "Copying lbol_host"
+  synchronize:
+    src: "{{ path_to_cert }}"
+    dest: "{{ path_to_cert }}"
+    mode: pull
+    dest_port: 22
+  delegate_to: "{{ lbol_host }}"
+  when: inventory_hostname == "site.com"
+
+- name: "Copying certificates to {{ f40_host }} server"
+  synchronize:
+    src: "{{ path_to_cert }}"
+    dest: "{{ path_to_cert }}"
+    mode: pull
+  delegate_to: "{{ f40_host }}"
+  when: inventory_hostname == "site.com"
+
+- name: verify nginx config "{{ f40_host }}" server
+  command: "nginx -t"
+  register: nginx_check
+  delegate_to: "{{ f40_host }}"
+  changed_when: false
+
+- name: reload f40 server nginx
+  raw: systemctl reload nginx.service
+  when: "nginx_check.rc == 0"
+  delegate_to: "{{ f40_host }}"
+
+- name: verify nginx config f29 server
+  command: nginx -t
+  register: nginx_check
+  changed_when: false
+  when: inventory_hostname == "f29.site.com"
+
+#  name: restart service nginx 
+- name: restart everything
+  command: echo "this task will restart the web services"
+  when: "nginx_check.rc == 0"
+  notify:
+    - 'restart web services'
+
+#  name: restart service haproxy
+- name: restart everything
+  command: echo "this task will restart the haproxy services"
+  notify:
+    - 'restart haproxy services'

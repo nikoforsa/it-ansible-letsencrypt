@@ -1,0 +1,8 @@
+define service {
+    host_name                     ahost_cert_expire
+    service_description           {{item.split('.')[-2] }}.{{ item.split('.')[-1]}}
+    use                           expire_domain
+    check_command                 check_http_service_desc!-C 3
+    register                      1
+}
+
